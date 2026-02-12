@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Heart Mesh Animation</title>
+    <style>
+        /* 1. ตั้งค่าหน้าจอให้ดำสนิทและไม่มีแถบเลื่อน */
+        body { margin: 0; background: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        /* 2. ทำให้หัวใจเรืองแสงด้วย Filter */
+        canvas { filter: drop-shadow(0 0 12px currentColor); }
+    </style>
+</head>
+<body>
+    <canvas id="heart"></canvas>
+
+    <script>
+        const canvas = document.getElementById('heart');
+        const ctx = canvas.getContext('2d');
+
+        // ตั้งค่าขนาด Canvas ให้เต็มจอเสมอ
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let pulseTime = 0;
+        let hue = 0;
+
+        function draw() {
+            // สร้าง Effect เงาจางๆ (Motion Blur) เหมือนในคลิป
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)'; 
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // --- สูตรคำนวณการเต้นและขนาด (เป๊ะตามคลิป) ---
+            const pulse = 1 + Math.sin(pulseTime) * 0.06; 
+            const scale = 15 * pulse;
+            const totalPoints = 90; // จำนวนจุดที่ประกอบเป็นหัวใจ
+            const heartPoints = [];
+
+            // วนลูปสร้างจุดตามสมการรูปหัวใจ
+            for (let i = 0; i < totalPoints; i++) {
+                const t = (i / totalPoints) * Math.PI * 2;
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                
+                heartPoints.push({
+                    x: centerX + x * scale,
+                    y: centerY + y * scale
+                });
+            }
+
+            // --- การตั้งค่าสีและเส้น ---
+            hue = (hue + 1) % 360; // ไล่สีไปเรื่อยๆ
+            const color = `hsl(${hue}, 100%, 60%)`;
+            ctx.strokeStyle = color;
+            canvas.style.color = color; // ส่งค่าสีไปที่ CSS shadow
+            ctx.lineWidth = 0.5;
+
+            // --- วาดโครงข่ายใยแมงมุม (Connecting Mesh) ---
+            for (let i = 0; i < heartPoints.length; i++) {
+                for (let j = 0; j < heartPoints.length; j++) {
+                    const dx = heartPoints[i].x - heartPoints[j].x;
+                    const dy = heartPoints[i].y - heartPoints[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    // ถ้าจุดสองจุดอยู่ใกล้กันในระยะ 130 พิกเซล ให้ลากเส้นเชื่อมกัน
+                    if (distance < 130) {
+                        ctx.beginPath();
+                        ctx.globalAlpha = 0.15; // เส้นต้องบางมากๆ ถึงจะสวยแบบในคลิป
+                        ctx.moveTo(heartPoints[i].x, heartPoints[i].y);
+                        ctx.lineTo(heartPoints[j].x, heartPoints[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            pulseTime += 0.05; // ความเร็วของจังหวะหัวใจ
+            requestAnimationFrame(draw); // สั่งให้วาดเฟรมถัดไปเรื่อยๆ
+        }
+
+        draw(); // เริ่มการวาด
+    </script>
+</body>
+</html>
